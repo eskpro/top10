@@ -10,15 +10,29 @@
 </p>
 
 <p align="center">
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-1f6feb" alt="Windows 10 and 11">
+  <img src="https://img.shields.io/badge/Rust-no%20dependencies-ff7a1a" alt="Rust, no dependencies">
+  <img src="https://img.shields.io/badge/memory-2.5%20MB-2ea043" alt="2.5 MB of memory">
+  <img src="https://img.shields.io/badge/license-MIT-8250df" alt="MIT license">
+</p>
+
+<p align="center">
   <img src="assets/screenshot.png" alt="Top10 window with one row per program and columns for CPU, memory, disk, network and GPU">
   <br>
   <sub>Names and values in this picture are sample data.</sub>
 </p>
 
-## Why
+## Why Top10
 
 A process list with 250 entries hides the answer to a simple question: *what is slowing my PC down?*
-Top10 shows only the programs that matter, adds up their processes, and uses almost nothing itself.
+
+| Instead of | Top10 gives you |
+|---|---|
+| Hundreds of processes | Ten programs |
+| A browser spread over 12 entries | One row, `Web Browser (12)` |
+| Windows processes between your programs | One `Windows` row at the bottom |
+| Memory rows that never add up to the total | `Other` and `Shared + system` rows that close the gap |
+| An installer or a background service | One small exe that you start when you need it |
 
 ## Features
 
@@ -30,18 +44,25 @@ Top10 shows only the programs that matter, adds up their processes, and uses alm
 - **End task.** Use the button, the right-click menu or the `Delete` key. It always asks first, and Windows' own row cannot be ended.
 - **No administrator rights, no installer, no background service, no network access.**
 
-## Cost
+## Light on resources
 
-Measured on Windows 10 with a Ryzen 5 3600 and about 230 running processes:
+Both programs measured on the same PC (Windows 10, Ryzen 5 3600, 16 GB RAM, about 230 processes):
 
-| | Top10 |
-|---|---|
-| CPU | about 0.05 % |
-| Private memory | about 3 MB |
-| Exe size | about 310 KB |
-| While minimized | nothing is measured or drawn |
+| | Top10 | Windows Task Manager |
+|---|---|---|
+| Private memory | **2.5 MB** | 25.9 MB |
+| CPU | **about 0.05 %** | about 0.25 % |
+| Refresh | every 2 seconds | every second (default) |
 
-It refreshes every two seconds and repaints only the cells that changed.
+That is roughly **a tenth of the memory**. Part of the CPU difference comes from the slower refresh, and Task Manager
+also does much more: graphs, services, startup apps and details of every process. Top10 does one thing.
+
+How it stays small:
+
+- One system call returns CPU, memory, disk and network counters for every process at once.
+- Only cells whose value changed are drawn again.
+- While minimized, nothing is measured or drawn.
+- The whole program is a single exe of about 310 KB, written in Rust without any dependencies.
 
 ## Download
 
