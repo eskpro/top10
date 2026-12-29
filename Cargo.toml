@@ -1,0 +1,19 @@
+[package]
+name = "top10"
+version = "1.0.0"
+edition = "2021"
+description = "A tiny native Windows process monitor that shows only the ten heaviest programs"
+license = "MIT"
+readme = "README.md"
+keywords = ["windows", "process-monitor", "win32", "lightweight"]
+categories = ["os::windows-apis"]
+publish = false
+
+# No dependencies on purpose: only Windows' own DLLs are used.
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

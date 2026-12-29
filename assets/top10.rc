@@ -1,0 +1,29 @@
+// Icon and version information of Top10.exe.
+// The compiled top10.res is checked in, so building does not need the resource compiler.
+// After a change, run this in the assets folder from a Visual Studio developer prompt:
+//     rc /fo top10.res top10.rc
+1 ICON "top10.ico"
+
+1 VERSIONINFO
+FILEVERSION 1,0,0,0
+PRODUCTVERSION 1,0,0,0
+FILEOS 0x40004
+FILETYPE 0x1
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "ProductName", "Top10"
+            VALUE "FileDescription", "Top10"
+            VALUE "OriginalFilename", "Top10.exe"
+            VALUE "InternalName", "Top10"
+            VALUE "ProductVersion", "1.0.0"
+            VALUE "FileVersion", "1.0.0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END
