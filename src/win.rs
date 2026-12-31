@@ -76,6 +76,24 @@ const _: () = assert!(std::mem::offset_of!(ProcExt, net_bytes) == 152);
 pub struct AdapterInfo { pub handle: u32, pub luid: [u32; 2], pub sources: u32, pub precise: i32 }
 #[repr(C)]
 pub struct EnumAdapters { pub count: u32, pub list: *mut AdapterInfo }
+/// D3DKMT_QUERYADAPTERINFO
+#[repr(C)]
+pub struct AdapterQuery { pub handle: u32, pub kind: u32, pub data: *mut c_void, pub len: u32 }
+/// D3DKMT_ADAPTER_PERFDATA
+#[repr(C)]
+#[derive(Default)]
+pub struct GpuPerf { pub index: u32, pub clocks: [u64; 5], pub fan: u32, pub power: u32, pub temperature: u32, pub state: u8 }
+const _: () = assert!(size_of::<GpuPerf>() == 64 && std::mem::offset_of!(GpuPerf, temperature) == 56);
+#[repr(C)]
+pub struct MONITORINFO { pub len: u32, pub monitor: RECT, pub work: RECT, pub flags: u32 }
+#[repr(C)]
+pub struct WINDOWPLACEMENT { pub len: u32, pub flags: u32, pub show: u32, pub min: POINT, pub max: POINT, pub normal: RECT }
+#[repr(C)]
+#[derive(Default)]
+pub struct PROCESS_INFORMATION { pub ids: [usize; 2], pub numbers: [u32; 2] }
+/// HKEY_CURRENT_USER
+pub const CURRENT_USER: H = 0x8000_0001u32 as i32 as isize as H;
+
 /// D3DKMT_QUERYSTATISTICS
 #[repr(C)]
 pub struct GpuQuery { pub kind: u32, pub luid: [u32; 2], pub process: H, pub result: [u64; 97], pub id: u64 }
@@ -88,6 +106,9 @@ extern "system" {
 #[link(name = "kernel32")]
 extern "system" {
     pub fn GetModuleHandleW(name: *const u16) -> H;
+    pub fn LoadLibraryExW(name: *const u16, zero: H, flags: u32) -> H;
+    pub fn GetProcAddress(module: H, name: *const u8) -> H;
+    pub fn CreateProcessW(app: *const u16, line: *mut u16, sec: H, thread_sec: H, inherit: i32, flags: u32, env: H, dir: *const u16, start: *const c_void, info: *mut PROCESS_INFORMATION) -> i32;
     pub fn GlobalMemoryStatusEx(s: *mut MEMORYSTATUSEX) -> i32;
     pub fn GetActiveProcessorCount(group: u16) -> u32;
     pub fn GetLogicalDrives() -> u32;
@@ -109,6 +130,15 @@ extern "system" {
 extern "system" {
     pub fn CallNtPowerInformation(level: i32, i: *const c_void, il: u32, o: *mut c_void, ol: u32) -> i32;
 }
+#[link(name = "advapi32")]
+extern "system" {
+    pub fn RegGetValueW(root: H, key: *const u16, name: *const u16, flags: u32, kind: *mut u32, data: *mut c_void, len: *mut u32) -> u32;
+    pub fn RegSetKeyValueW(root: H, key: *const u16, name: *const u16, kind: u32, data: *const c_void, len: u32) -> u32;
+}
+#[link(name = "dwmapi")]
+extern "system" {
+    pub fn DwmSetWindowAttribute(h: H, attribute: u32, value: *const c_void, len: u32) -> i32;
+}
 #[link(name = "version")]
 extern "system" {
     pub fn GetFileVersionInfoSizeW(file: *const u16, handle: *mut u32) -> u32;
@@ -124,6 +154,11 @@ extern "system" {
     pub fn CreateWindowExW(ex: u32, class: *const u16, title: *const u16, style: u32, x: i32, y: i32, w: i32, h: i32, parent: H, menu: H, inst: H, param: H) -> H;
     pub fn ShowWindow(h: H, cmd: i32) -> i32;
     pub fn SetWindowPos(h: H, after: H, x: i32, y: i32, w: i32, hh: i32, flags: u32) -> i32;
+    pub fn GetWindowRect(h: H, rc: *mut RECT) -> i32;
+    pub fn GetWindowPlacement(h: H, p: *mut WINDOWPLACEMENT) -> i32;
+    pub fn GetForegroundWindow() -> H;
+    pub fn MonitorFromWindow(h: H, flags: u32) -> H;
+    pub fn GetMonitorInfoW(m: H, info: *mut MONITORINFO) -> i32;
     pub fn GetMessageW(m: *mut MSG, h: H, min: u32, max: u32) -> i32;
     pub fn DispatchMessageW(m: *const MSG) -> isize;
     pub fn DefWindowProcW(h: H, m: u32, w: usize, l: isize) -> isize;
@@ -153,13 +188,13 @@ extern "system" {
     pub fn CreateFontW(h: i32, w: i32, esc: i32, ori: i32, weight: i32, it: u32, ul: u32, so: u32, cs: u32, op: u32, cp: u32, q: u32, pf: u32, face: *const u16) -> H;
     pub fn SelectObject(dc: H, o: H) -> H;
     pub fn DeleteObject(o: H) -> i32;
-    pub fn GetStockObject(i: i32) -> H;
     pub fn SetTextColor(dc: H, c: u32) -> u32;
     pub fn SetBkColor(dc: H, c: u32) -> u32;
     pub fn SetBkMode(dc: H, m: i32) -> i32;
     pub fn ExtTextOutW(dc: H, x: i32, y: i32, opt: u32, rc: *const RECT, s: *const u16, n: u32, dx: *const i32) -> i32;
     pub fn RectVisible(dc: H, rc: *const RECT) -> i32;
     pub fn D3DKMTEnumAdapters2(e: *mut EnumAdapters) -> i32;
+    pub fn D3DKMTQueryAdapterInfo(q: *mut AdapterQuery) -> i32;
     pub fn D3DKMTCloseAdapter(handle: *const u32) -> i32;
     pub fn D3DKMTQueryStatistics(q: *mut GpuQuery) -> i32;
     pub fn CreatePen(style: i32, w: i32, c: u32) -> H;

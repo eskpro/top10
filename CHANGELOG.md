@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0
+
+- Dark mode that follows the Windows setting
+- GPU temperature in the GPU column title
+- "Always on top" option
+- "Open file location" in the right-click menu
+- Remembers the window position, the sorted column and "Always on top"
+
 ## 1.0.0
 
 First release.

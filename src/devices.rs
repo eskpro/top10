@@ -8,8 +8,14 @@ pub struct Node { luid: [u32; 2], id: u32, last: i64, pub busy: i64, idle_rounds
 pub struct Gpu {
     pub nodes: Vec<Node>,
     memory: Option<([u32; 2], Vec<u32>)>, // adapter and its on-card memory segments
+    adapter: u32, // open handle of that adapter, 0 = none
     pub mem_used: u64,
     pub mem_total: u64,
+    /// Degrees Celsius; None if the card does not report it.
+    pub celsius: Option<u32>,
+}
+impl Drop for Gpu {
+    fn drop(&mut self) { if self.adapter != 0 { unsafe { D3DKMTCloseAdapter(&self.adapter) }; } }
 }
 
 fn ask(kind: u32, luid: [u32; 2], id: u32, process: H) -> Option<[u64; 97]> {
@@ -19,13 +25,13 @@ fn ask(kind: u32, luid: [u32; 2], id: u32, process: H) -> Option<[u64; 97]> {
 
 impl Gpu {
     pub fn open() -> Self {
-        let mut gpu = Gpu { nodes: Vec::new(), memory: None, mem_used: 0, mem_total: 0 };
+        let mut gpu = Gpu { nodes: Vec::new(), memory: None, adapter: 0, mem_used: 0, mem_total: 0, celsius: None };
         let mut list = [AdapterInfo::default(); 16];
         let mut e = EnumAdapters { count: 16, list: list.as_mut_ptr() };
         if unsafe { D3DKMTEnumAdapters2(&mut e) } != 0 { return gpu }
         for a in &list[..e.count.min(16) as usize] {
-            unsafe { D3DKMTCloseAdapter(&a.handle) };
-            let Some(r) = ask(0, a.luid, 0, null_mut()) else { continue };
+            let mut spare = a.handle; // closed at the end, unless this turns out to be the main card
+            let Some(r) = ask(0, a.luid, 0, null_mut()) else { unsafe { D3DKMTCloseAdapter(&spare) }; continue };
             let (segments, nodes) = (r[0] as u32, (r[0] >> 32) as u32);
             for id in 0..nodes.min(64) {
                 // Some adapters list engines that cannot be read; those are left out.
@@ -41,7 +47,12 @@ impl Gpu {
                     ids.push(id);
                 }
             }
-            if total > gpu.mem_total { gpu.mem_total = total; gpu.memory = Some((a.luid, ids)); }
+            if total > gpu.mem_total {
+                gpu.mem_total = total;
+                gpu.memory = Some((a.luid, ids));
+                std::mem::swap(&mut gpu.adapter, &mut spare);
+            }
+            if spare != 0 { unsafe { D3DKMTCloseAdapter(&spare) }; }
         }
         gpu
     }
@@ -66,7 +77,17 @@ impl Gpu {
         if let Some((luid, ids)) = &self.memory {
             self.mem_used = ids.iter().filter_map(|&id| ask(3, *luid, id, null_mut())).map(|r| r[2]).sum();
         }
+        self.celsius = self.temperature();
         true
+    }
+
+    fn temperature(&self) -> Option<u32> {
+        if self.adapter == 0 { return None }
+        let mut perf = GpuPerf::default();
+        let mut q = AdapterQuery { handle: self.adapter, kind: 62, data: (&raw mut perf).cast(), len: size_of::<GpuPerf>() as u32 };
+        let ok = unsafe { D3DKMTQueryAdapterInfo(&mut q) } == 0;
+        // Given in tenths of a degree. Cards that cannot measure it answer 0.
+        (ok && (1..2000).contains(&perf.temperature)).then_some((perf.temperature + 5) / 10)
     }
 
     /// Total time a process has used one engine; None if it does not use the card.

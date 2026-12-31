@@ -249,6 +249,28 @@ impl Sampler {
         v
     }
 
+    /// Shows the program's file in Explorer: the one of its process that uses the most memory.
+    pub fn show_file(&self, group: usize) {
+        let Some(path) = self.file(group) else { return };
+        let explorer = format!("{}explorer.exe", self.windir);
+        let mut line = wide(&format!("\"{explorer}\" /select,\"{path}\""));
+        let mut start = [0u64; 13]; // STARTUPINFOW, with only its size filled in
+        start[0] = 104;
+        let mut info = PROCESS_INFORMATION::default();
+        unsafe {
+            let none = null_mut();
+            if CreateProcessW(wide(&explorer).as_ptr(), line.as_mut_ptr(), none, none, 0, 0, none, wide(&self.windir).as_ptr(), start.as_ptr().cast(), &mut info) != 0 {
+                for h in info.ids { CloseHandle(h as H); }
+            }
+        }
+    }
+
+    /// Path of the program's file, if it is on a drive that has a letter.
+    pub fn file(&self, group: usize) -> Option<String> {
+        let path = &self.paths.get(self.groups[group].main_path)?.wide;
+        (path.get(1) == Some(&(b':' as u16))).then(|| String::from_utf16_lossy(&path[..path.len() - 1]))
+    }
+
     /// Ends all processes of a program. Returns how many were ended and how many Windows refused.
     pub fn end(&self, group: usize) -> (u32, u32) {
         let (mut ended, mut refused) = (0, 0);
